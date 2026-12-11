@@ -1,15 +1,22 @@
-const { executeTool } = require("./tools");
+
+const { executeTool } = require("../tools/toolExecutor");
 
 /**
- * Handles OpenAI tool calls.
+ * Handles AI tool calls securely.
  *
- * @param {Array} toolCalls - Tool calls requested by the AI
- * @param {string} partnerId - Authenticated partner ID
- * @returns {Promise<Array>} Tool execution results
+ * @param {Array} toolCalls
+ * @param {string} partnerId
+ * @param {string} role
+ * @returns {Promise<Array>}
  */
-async function handleToolCalls(toolCalls, partnerId) {
+
+async function handleToolCalls(toolCalls, partnerId, role) {
   if (!Array.isArray(toolCalls) || toolCalls.length === 0) {
     return [];
+  }
+
+  if (!partnerId || !role) {
+    throw new Error("Authenticated partner context is required.");
   }
 
   const results = [];
@@ -21,12 +28,15 @@ async function handleToolCalls(toolCalls, partnerId) {
       let args = {};
 
       try {
-        args = JSON.parse(toolCall.function.arguments || "{}");
+        args = JSON.parse(
+          toolCall.function.arguments || "{}"
+        );
       } catch (parseError) {
         results.push({
           tool_call_id: toolCall.id,
           role: "tool",
           content: JSON.stringify({
+            success: false,
             error: "Invalid tool arguments provided by AI.",
           }),
         });
@@ -34,13 +44,22 @@ async function handleToolCalls(toolCalls, partnerId) {
         continue;
       }
 
-      const result = await executeTool(toolName, args, partnerId);
+      // Pass authenticated context object
+      const result = await executeTool(
+        toolName,
+        args,
+        {
+          partnerId,
+          role,
+        }
+      );
 
       results.push({
         tool_call_id: toolCall.id,
         role: "tool",
         content: JSON.stringify(result),
       });
+
     } catch (error) {
       console.error("Tool handler error:", error.message);
 
@@ -48,6 +67,7 @@ async function handleToolCalls(toolCalls, partnerId) {
         tool_call_id: toolCall.id,
         role: "tool",
         content: JSON.stringify({
+          success: false,
           error: "Tool execution failed.",
         }),
       });
@@ -57,4 +77,6 @@ async function handleToolCalls(toolCalls, partnerId) {
   return results;
 }
 
-module.exports = { handleToolCalls };
+module.exports = {
+  handleToolCalls,
+};

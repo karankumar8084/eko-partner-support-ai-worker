@@ -1,4 +1,3 @@
-
 import "./App.css";
 import { useEffect, useMemo, useState } from "react";
 import API from "./api";
@@ -20,6 +19,11 @@ function App() {
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState("");
 
+  // REGISTRATION STATES
+  const [registerLoading, setRegisterLoading] = useState(false);
+  const [registerError, setRegisterError] = useState("");
+  const [registerSuccess, setRegisterSuccess] = useState("");
+
   // =========================================
   // DATA STATES
   // =========================================
@@ -30,7 +34,6 @@ function App() {
 
   // =========================================
   // NAVIGATION
-  // AI SUPPORT WORKER DEFAULT PAGE
   // =========================================
 
   const [activePage, setActivePage] = useState("AI Support Worker");
@@ -48,6 +51,37 @@ function App() {
       text: "Hello! 👋 Welcome to Eko Partner Support. How can I help you today? You can ask me about transactions, payments, refunds, or support requests.",
     },
   ]);
+
+  // =========================================
+  // REGISTRATION
+  // =========================================
+
+  const handleRegister = async ({ name, email, password }) => {
+    setRegisterError("");
+    setRegisterSuccess("");
+    setRegisterLoading(true);
+
+    try {
+      const res = await API.post("/auth/register", {
+        name: name.trim(),
+        email: email.trim().toLowerCase(),
+        password,
+      });
+
+      setRegisterSuccess(
+        res.data?.message || "Registration successful. Please sign in."
+      );
+    } catch (error) {
+      console.error("Registration Error:", error);
+
+      setRegisterError(
+        error.response?.data?.message ||
+          "Registration failed. Please try again."
+      );
+    } finally {
+      setRegisterLoading(false);
+    }
+  };
 
   // =========================================
   // LOGIN
@@ -72,10 +106,8 @@ function App() {
       setToken(receivedToken);
       setPartner(partnerData);
 
-      // Open AI Support Worker after login
       setActivePage("AI Support Worker");
 
-      // Reset chat for new login
       setChatMessages([
         {
           sender: "assistant",
@@ -96,6 +128,8 @@ How can I help you today?`,
         },
       ]);
     } catch (error) {
+      console.error("Login Error:", error);
+
       setLoginError(
         error.response?.data?.message || "Login failed. Please try again."
       );
@@ -125,6 +159,8 @@ How can I help you today?`,
     setPeriod("MONTHLY");
 
     setLoginError("");
+    setRegisterError("");
+    setRegisterSuccess("");
   };
 
   // =========================================
@@ -162,16 +198,15 @@ What would you like to know today?`,
       setDataLoading(true);
 
       try {
-        const [transactionResult, ticketResult] = await Promise.allSettled([
-          API.get("/transactions"),
-          API.get("/tickets"),
-        ]);
+        const [transactionResult, ticketResult] =
+          await Promise.allSettled([
+            API.get("/transactions"),
+            API.get("/tickets"),
+          ]);
 
         if (cancelled) return;
 
-        // -------------------------------
         // TRANSACTIONS
-        // -------------------------------
 
         if (transactionResult.status === "fulfilled") {
           setTransactions(transactionResult.value.data.data || []);
@@ -187,9 +222,7 @@ What would you like to know today?`,
           }
         }
 
-        // -------------------------------
         // SUPPORT TICKETS
-        // -------------------------------
 
         if (ticketResult.status === "fulfilled") {
           setTickets(ticketResult.value.data.tickets || []);
@@ -229,12 +262,10 @@ What would you like to know today?`,
 
       if (isNaN(txnDate.getTime())) return false;
 
-      // DAILY
       if (period === "DAILY") {
         return txnDate.toDateString() === now.toDateString();
       }
 
-      // WEEKLY
       if (period === "WEEKLY") {
         const startOfWeek = new Date(now);
 
@@ -244,7 +275,6 @@ What would you like to know today?`,
         return txnDate >= startOfWeek && txnDate <= now;
       }
 
-      // MONTHLY
       if (period === "MONTHLY") {
         return (
           txnDate.getMonth() === now.getMonth() &&
@@ -252,7 +282,6 @@ What would you like to know today?`,
         );
       }
 
-      // YEARLY
       if (period === "YEARLY") {
         return txnDate.getFullYear() === now.getFullYear();
       }
@@ -278,59 +307,50 @@ What would you like to know today?`,
       (txn) => txn.status === "PENDING"
     );
 
-    // TOTAL VOLUME
     const totalVolume = filteredTransactions.reduce(
       (sum, txn) => sum + (Number(txn.amount) || 0),
       0
     );
 
-    // SUCCESS VOLUME
     const successfulVolume = successfulTransactions.reduce(
       (sum, txn) => sum + (Number(txn.amount) || 0),
       0
     );
 
-    // FAILED VOLUME
     const failedVolume = failedTransactions.reduce(
       (sum, txn) => sum + (Number(txn.amount) || 0),
       0
     );
 
-    // PENDING VOLUME
     const pendingVolume = pendingTransactions.reduce(
       (sum, txn) => sum + (Number(txn.amount) || 0),
       0
     );
 
-    // COMMISSION
     const totalCommission = successfulTransactions.reduce(
       (sum, txn) => sum + (Number(txn.commission) || 0),
       0
     );
 
-    // SUCCESS RATE
     const successRate =
       filteredTransactions.length > 0
         ? (
-            (successfulTransactions.length / filteredTransactions.length) *
+            (successfulTransactions.length /
+              filteredTransactions.length) *
             100
           ).toFixed(1)
         : "0.0";
 
     return {
       totalTransactions: filteredTransactions.length,
-
       totalVolume,
       successfulVolume,
       failedVolume,
       pendingVolume,
-
       totalCommission,
       successRate,
-
       failedTransactions: failedTransactions.length,
       pendingTransactions: pendingTransactions.length,
-
       success: successfulTransactions.length,
       failed: failedTransactions.length,
       pending: pendingTransactions.length,
@@ -384,7 +404,6 @@ What would you like to know today?`,
       };
     });
   }, [filteredTransactions]);
-
   // =========================================
   // TRANSACTION TREND DATA
   // =========================================
@@ -394,6 +413,7 @@ What would you like to know today?`,
     const result = [];
 
     // DAILY - HOURLY DATA
+
     if (period === "DAILY") {
       for (let i = 0; i < 24; i++) {
         result.push({
@@ -417,6 +437,7 @@ What would you like to know today?`,
     }
 
     // WEEKLY - LAST 7 DAYS
+
     if (period === "WEEKLY") {
       for (let i = 6; i >= 0; i--) {
         const date = new Date(now);
@@ -449,6 +470,7 @@ What would you like to know today?`,
     }
 
     // MONTHLY - LAST 30 DAYS
+
     if (period === "MONTHLY") {
       for (let i = 29; i >= 0; i--) {
         const date = new Date(now);
@@ -479,8 +501,13 @@ What would you like to know today?`,
     }
 
     // YEARLY - 12 MONTHS
+
     for (let i = 11; i >= 0; i--) {
-      const date = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth() - i,
+        1
+      );
 
       result.push({
         label: date.toLocaleDateString("en-IN", {
@@ -531,20 +558,37 @@ What would you like to know today?`,
   const handleSendMessage = async (message) => {
     if (!message?.trim() || chatLoading) return;
 
+    const trimmedMessage = message.trim();
+
     const userMessage = {
       sender: "user",
-      text: message.trim(),
+      text: trimmedMessage,
     };
 
-    // Add user message
     setChatMessages((prev) => [...prev, userMessage]);
-
     setChatLoading(true);
 
     try {
-      const res = await API.post("/worker/chat", {
-        message: message.trim(),
-      });
+      // Generate a unique idempotency key for every request
+
+      const idempotencyKey =
+        typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `req_${Date.now()}_${Math.random()
+              .toString(36)
+              .slice(2, 12)}`;
+
+      const res = await API.post(
+        "/worker/chat",
+        {
+          message: trimmedMessage,
+        },
+        {
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+          },
+        }
+      );
 
       const reply =
         res.data?.reply ||
@@ -552,7 +596,6 @@ What would you like to know today?`,
         res.data?.message ||
         "I received your message, but couldn't generate a response.";
 
-      // Add AI response
       setChatMessages((prev) => [
         ...prev,
         {
@@ -586,7 +629,6 @@ What would you like to know today?`,
   const openChat = () => {
     setActivePage("AI Support Worker");
   };
-
   // =========================================
   // LOGIN PAGE
   // =========================================
@@ -595,8 +637,12 @@ What would you like to know today?`,
     return (
       <Login
         onLogin={handleLogin}
+        onRegister={handleRegister}
         loading={loginLoading}
         error={loginError}
+        registerLoading={registerLoading}
+        registerError={registerError}
+        registerSuccess={registerSuccess}
       />
     );
   }
@@ -643,4 +689,3 @@ What would you like to know today?`,
 }
 
 export default App;
-  

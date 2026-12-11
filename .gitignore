@@ -25,3 +25,11 @@ Thumbs.db
 
 # Backend uploads
 backend/uploads/
+# Backup files
+*.backup
+*.backup.js
+*.backup.jsx
+*.backup2.js
+
+# Dashboard backup files
+*_backup*

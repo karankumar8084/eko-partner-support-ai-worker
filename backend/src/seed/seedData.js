@@ -215,9 +215,11 @@ for (let month = 0; month < 12; month++) {
       ];
 
     // Main transaction object
-    const transaction = {
-      transactionId: `EKO-${partnerId}-${transactionCounter++}`,
-      partnerId,
+    // Main transaction object
+const transaction = {
+  transactionId: `TXN${transactionCounter++}`,
+  partnerId,
+      
       serviceType: service.serviceType,
       amount,
       commission,

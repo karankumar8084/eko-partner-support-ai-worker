@@ -1,4 +1,5 @@
-
+﻿import RefundRequests from "./RefundRequests";
+import KnowledgeBase from "./KnowledgeBase";
 import React from "react";
 
 // Components
@@ -80,7 +81,7 @@ function Dashboard({
 
                 <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-600">
                     Eko Partner Portal
-        </p>
+                </p>
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
@@ -297,7 +298,7 @@ function Dashboard({
                                 {item.value}
                             </p>
                         </div>
-                    ))}
+                                            ))}
                 </div>
 
                 {/* Transaction History */}
@@ -365,7 +366,8 @@ function Dashboard({
                 </div>
             </>
         );
-       // =========================================
+
+    // =========================================
     // SUPPORT TICKETS PAGE
     // =========================================
 
@@ -540,6 +542,16 @@ function Dashboard({
             case "Support Tickets":
                 return renderTickets();
 
+            case "Refund Requests":
+                return String(partner?.role || "").toUpperCase() === "ADMIN"
+                    ? <RefundRequests />
+                    : renderAIWorker();
+
+            case "Knowledge Base":
+                return String(partner?.role || "").toUpperCase() === "ADMIN"
+                    ? <KnowledgeBase />
+                    : renderAIWorker();
+
             case "Settings":
                 return renderSettings();
 
@@ -585,4 +597,3 @@ function Dashboard({
 }
 
 export default Dashboard;
-  

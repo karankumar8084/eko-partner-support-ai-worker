@@ -1,7 +1,40 @@
 const classifyIntent = (message) => {
-  const text = message.toLowerCase();
+  const text = message.toLowerCase().trim();
 
-  // Refund intent first
+  // 1. Refund status queries
+  if (
+    text.includes("refund") &&
+    (
+      text.includes("status") ||
+      text.includes("where is") ||
+      text.includes("track") ||
+      text.includes("tracking") ||
+      text.includes("already processed") ||
+      text.includes("when will") ||
+      text.includes("received") ||
+      text.includes("credited")
+    )
+  ) {
+    return "REFUND_STATUS_QUERY";
+  }
+
+  // 2. Refund policy and information queries
+  if (
+    text.includes("refund") &&
+    (
+      text.includes("policy") ||
+      text.includes("eligible") ||
+      text.includes("approval") ||
+      text.includes("approved") ||
+      text.includes("process") ||
+      text.includes("review") ||
+      text.includes("how long")
+    )
+  ) {
+    return "UNKNOWN";
+  }
+
+  // 3. New refund requests
   if (
     text.includes("refund") ||
     text.includes("money back") ||
@@ -10,7 +43,7 @@ const classifyIntent = (message) => {
     return "REFUND_QUERY";
   }
 
-  // Human support
+  // 4. Human support
   if (
     text.includes("agent") ||
     text.includes("human support") ||
@@ -19,7 +52,7 @@ const classifyIntent = (message) => {
     return "HUMAN_SUPPORT";
   }
 
-  // Complaint
+  // 5. Complaints
   if (
     text.includes("complaint") ||
     text.includes("problem") ||
@@ -28,7 +61,7 @@ const classifyIntent = (message) => {
     return "COMPLAINT";
   }
 
-  // Transaction query
+  // 6. Transaction queries
   if (
     text.includes("transaction") ||
     text.includes("payment") ||
